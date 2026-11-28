@@ -18,8 +18,6 @@ export const LOCS = [
   { k: "labor",  n: "勞工局",       kind: "help", x: 89.5, y: 36, d: "勞資糾紛的主管機關。", does: ["勞資爭議調解（免費）", "檢舉雇主違法", "免費勞工法律諮詢"] },
   { k: "office", n: "區公所",       kind: "help", x: 39.8, y: 76, d: "最常用的免費法律資源。", does: ["免費法律諮詢（要排隊、有時間限制）", "調解委員會：租屋、車禍、消費糾紛"] }
 ];
-// 還沒開放的事件線
-const SOON = { cross: "交通事故事件線・即將推出", store: "網購糾紛事件線・即將推出" };
 
 const W = 1672, H = 941;
 const MAP_SRC = new URL("../assets/map/city.webp", import.meta.url).href;
@@ -62,7 +60,7 @@ export function createMap({ onEvent }) {
       body = `<div class="event"><div class="who">${cameo(ev.npc)}<div><small>DAY ${String(st.day).padStart(2, "0")} · 今天</small><b>${esc(NPC[ev.npc].n)}</b></div></div><h3>${esc(ev.t)}</h3><p>${esc(ev.p)}</p></div>
         <div class="grow"></div><button class="cta" id="pgo"><span>前往處理</span>${IC("arrow-right")}</button>`;
     } else {
-      body = `<p class="note-s">${esc(SOON[k] || "今天這裡沒有特別的事。")}</p>`;
+      body = `<p class="note-s">今天這裡沒有特別的事。</p>`;
     }
     $("#panel").innerHTML = `<div class="vig" style="${vignette(l)}"><span class="no">No.${no(i)}</span></div>
       <button class="x" id="pclose" aria-label="關閉">${IC("x")}</button>
@@ -123,7 +121,18 @@ export function createMap({ onEvent }) {
     if (l) { $("#tod").style.setProperty("--gx", l.x + "%"); $("#tod").style.setProperty("--gy", (l.y + 6) + "%"); }
     $("#todi").className = "ph ph-" + TOD[t][0]; $("#todl").textContent = st.todLabel || TOD[t][1];
   }
-  function setState(next) { st = { ...st, ...next }; hud(); sky(); renderLocs(); }
+  // 把某個地點移到畫面中央（手機畫面小，事件地點常在畫面外）
+  function focusLoc(k) {
+    const l = LOCS.find(x => x.k === k); if (!l) return;
+    const [bw, bh] = baseSize(), w = bw * z, h = bh * z;
+    tx = innerWidth / 2 - l.x / 100 * w; ty = innerHeight * .55 - l.y / 100 * h; apply();
+  }
+  function setState(next) {
+    const before = Object.keys(st.events)[0];
+    st = { ...st, ...next }; hud(); sky(); renderLocs();
+    const ev = Object.keys(st.events)[0];
+    if (ev && ev !== before) focusLoc(ev);
+  }
   let dt;
   function money(to) {
     const delta = to - st.money; st.money = to; hud();
@@ -152,18 +161,46 @@ export function createMap({ onEvent }) {
     stage.style.transform = `translate(${tx}px,${ty}px)`;
   }
   function center() { const [bw, bh] = baseSize(); tx = (innerWidth - bw * z) / 2; ty = (innerHeight - bh * z) / 2; apply(); }
-  let drag = null, moved = false;
-  vp.addEventListener("pointerdown", e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx, ty }; moved = false; });
+  // 拖曳：滑鼠與手指都用 pointer 事件；兩指時改成縮放（手機的 pinch）
+  let drag = null, moved = false, pinch = null;
+  const pts = new Map();
+  const clampZoom = value => Math.min(2.2, Math.max(1, value));
+  const zoomAt = (nz, cx, cy) => { nz = clampZoom(nz); const k = nz / z; tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; z = nz; apply(); };
+  vp.addEventListener("pointerdown", e => {
+    if ((e.pointerType === "mouse" && e.button !== 0) || pts.size >= 2) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinch = { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), z,
+        x: ((a.x + b.x) / 2 - tx) / z, y: ((a.y + b.y) / 2 - ty) / z };
+      drag = null; moved = true; return;
+    }
+    drag = { x: e.clientX, y: e.clientY, tx, ty }; moved = false;
+  });
   addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) {
+      const [a, b] = [...pts.values()];
+      z = clampZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+      tx = (a.x + b.x) / 2 - pinch.x * z; ty = (a.y + b.y) / 2 - pinch.y * z;
+      apply(); return;
+    }
     if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!moved && Math.hypot(dx, dy) > 4) { moved = true; vp.classList.add("drag"); }
+    if (!moved && Math.hypot(dx, dy) > 6) { moved = true; vp.classList.add("drag"); }
     if (moved) { tx = drag.tx + dx; ty = drag.ty + dy; apply(); }
   });
-  addEventListener("pointerup", () => { drag = null; vp.classList.remove("drag"); setTimeout(() => moved = false, 0); });
+  const up = e => {
+    if (!pts.delete(e.pointerId)) return;
+    pinch = null;
+    const remaining = pts.values().next().value;
+    drag = remaining ? { ...remaining, tx, ty } : null;
+    if (!remaining) { vp.classList.remove("drag"); setTimeout(() => { if (!pts.size) moved = false; }, 0); }
+  };
+  addEventListener("pointerup", up); addEventListener("pointercancel", up);
   vp.addEventListener("wheel", e => {
     e.preventDefault();
-    const nz = Math.min(1.8, Math.max(1, z * (e.deltaY < 0 ? 1.1 : 1 / 1.1))), k = nz / z;
-    tx = e.clientX - (e.clientX - tx) * k; ty = e.clientY - (e.clientY - ty) * k; z = nz; apply();
+    zoomAt(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY);
   }, { passive: false });
   addEventListener("resize", apply);
   vp.addEventListener("click", e => { if (!moved && !e.target.closest(".loc")) closePanel(); });
@@ -173,6 +210,8 @@ export function createMap({ onEvent }) {
   img.onload = () => stage.classList.add("ready");
   img.src = MAP_SRC;
   $("#meav").innerHTML = AV.C;
+  // 手機直式畫面：先把地圖放大一點，讓名牌不會擠在一起
+  if (innerWidth < 720) z = 1.25;
   hud(); renderLocs(); center();
 
   return { setState, pick, money, dayCut, closePanel, focus: k => openPanel(k) };

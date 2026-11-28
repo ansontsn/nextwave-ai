@@ -107,6 +107,43 @@
 .habits li.ok i{background:var(--ink-g);border-color:var(--ink-g);color:#fff}
 .row2{margin-top:24px}
 
+/* ---- 對話裡的金額、證據清單 ---- */
+.cash{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 16px;border:1px solid rgba(168,132,78,.35);border-radius:4px;background:#fff;font-size:14px;line-height:20px}
+.cash b{font:500 14px/20px var(--mono);color:var(--ok);text-align:right}
+.cash b.neg{color:var(--red)}
+.check{list-style:none;margin:0;padding:12px 16px;display:grid;gap:8px;border:1px solid rgba(168,132,78,.35);border-radius:4px;background:#fff}
+.check li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--mute)}
+.check li i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:9999px;border:1px solid var(--line2);font-style:normal;font-size:12px}
+.check li small{display:block;font-size:12px;line-height:16px;color:var(--mute)}
+.check li.ok{color:var(--ink)}
+.check li.ok i{background:var(--ink-g);border-color:var(--ink-g);color:#fff}
+
+/* ---- 網購：帳號刪除倒數 ---- */
+.scam .sc-body{overflow-y:auto}
+.countdown{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 16px;margin:12px 0 16px;padding:12px 16px;border:1px solid rgba(178,58,46,.4);border-radius:4px;background:#FBF1EC}
+.countdown span{font-size:12px;line-height:16px;font-weight:600;color:var(--red);letter-spacing:.08em}
+.countdown b{justify-self:end;font:500 24px/32px var(--mono);color:var(--red)}
+.countdown i{grid-column:1/-1;height:4px;border-radius:9999px;background:rgba(178,58,46,.15);overflow:hidden}
+.countdown em{display:block;height:100%;background:var(--red);transform-origin:left;transition:transform .9s linear}
+.scam-grid{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:start}
+.phone-mock{padding:10px;border-radius:28px;background:#15211D;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.phone-screen{position:relative;overflow:hidden;border-radius:18px}
+.phone-screen .doc{width:100%;border-radius:0}
+.phone-screen .dead{position:absolute;inset:0;display:grid;place-content:center;gap:4px;padding:16px;text-align:center;background:rgba(21,33,29,.88);color:#F4EFE3;opacity:0;transition:opacity .6s var(--ez)}
+.phone-screen .dead.show{opacity:1}
+.phone-screen .dead b{font:700 16px/24px var(--serif)}
+.phone-screen .dead span{font-size:12px;line-height:16px;opacity:.8}
+.sacts{display:grid;gap:8px}
+.sact{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 14px;border:1px solid rgba(168,132,78,.5);border-radius:4px;background:#fff;text-align:left;font:inherit;font-size:14px;line-height:20px;color:var(--ink);cursor:pointer;transition:border-color .3s var(--ez),background-color .3s var(--ez),transform .5s var(--ez)}
+.sact small{flex:none;font:500 12px/16px var(--mono);color:var(--brass)}
+.sact:hover:not([disabled]){border-color:var(--ink-g);background:#FBF8F0}
+.sact:active:not([disabled]){transform:scale(.99)}
+.sact[disabled]{opacity:.5;cursor:default}
+.sact.trap{border-color:rgba(156,82,24,.45)}
+.mute.warn{color:var(--warn)}
+.sgot{margin-top:16px}
+.sgot>small{display:block;margin-bottom:8px;font:500 10px/14px var(--mono);letter-spacing:.2em;color:var(--brass)}
+
 .casewin{overflow:hidden;user-select:text}
 .case-scroll{height:100%;overflow:auto;scroll-padding-block:16px 100px}
 .panel.open{z-index:16}
@@ -124,6 +161,16 @@
   .panel{inset:8px 8px 8px auto;width:min(384px,calc(100% - 16px))}
   .pickbar.show{left:8px;bottom:8px;width:calc(100% - 16px);min-width:0;padding:8px}
   .tt-card{padding:24px 16px}.tt-card h1{font-size:42px}
+  .scene-modal{padding:8px}
+  .sc-card{max-height:calc(100dvh - 16px)}
+  .sc-vig{height:120px}
+  .sc-body{padding:16px}
+  .sc-body h2{font-size:24px;line-height:32px;margin-bottom:12px}
+  .scam-grid{grid-template-columns:1fr}
+  .scam-grid>div:last-child{order:-1}
+  .phone-mock{max-width:200px;margin:0 auto}
+  .gain{padding-right:12px}
+  .daycut .page{width:min(340px,calc(100vw - 32px))}
 }
 
 @media (max-height:640px){

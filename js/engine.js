@@ -127,6 +127,8 @@ function ring(last){
  ${last?`<p class="mute">${esc(last)}</p>`:''}
  <p>${esc(S.bell.p)}</p>
  <div class="sec-h" style="margin-top:24px"><h3>你帶走的證據</h3><span class="mute">${G.inv.size} 件</span></div>${invHtml()}</section>`);
+ // 只蒐證的案件（車禍現場）：蒐證完就把背包交回主線
+ if(OPT&&OPT.roomOnly){dock([{t:"回到地圖",f:()=>{const o=OPT;OPT=null;o.onRoomEnd([...G.inv])}}]);return}
  dock([{t:OPT?"到地圖上找人諮詢":"找人諮詢",f:goChannel}]);
 }
 // 故事模式：回到地圖，讓玩家自己走去區公所、勞工局或律師事務所

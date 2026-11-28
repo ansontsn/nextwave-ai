@@ -29,7 +29,7 @@ export const wage={
    cells:["","","","","","小安","小安","小安","小安","小安","小安","小安","阿哲","休","小安","小安","小安","小安","小安","阿哲","休","小安","小安","小安","小安","小安","阿哲","休","小安","小安","小安","小安","小安","阿哲","休","小安","","","","","",""]}},
   witness:{t:"同事阿哲的證詞",i:"users",doc:{type:"quote",quote:"你 8 月幾乎天天都在啊，晚班都是我們兩個一起收店，我可以作證。",who:"同事 阿哲",meta:"願意出面作證・已留電話"}},
   ot:{t:"8/21 無薪盤點的群組紀錄",i:"chat-circle-text",doc:{type:"chat",title:"茶語時光 排班群（24）",sub:"2026/08/21",
-   msgs:[{who:"店長",t:"今天打烊後大家留一下盤點喔",time:"21:40"},{me:1,t:"盤點算加班嗎？",time:"21:42"},{who:"店長",t:"不算啦，大家都這樣，幫忙一下",time:"21:45"},{me:1,t:"（打卡 23:32）",time:"23:32"}]}},
+   msgs:[{who:"店長",t:"今天打烊後大家留一下盤點喔",time:"21:40"},{me:1,t:"盤點算加班嗎？",time:"21:42"},{who:"店長",t:"不算啦，大家都這樣，幫忙一下",time:"21:45"},{me:1,t:"（打卡 23:32）",time:"23:32"},{who:"阿哲",t:"剛對過明細了，今天約 1.5 小時，加上你前幾次約 4.5 小時，8 月盤點共約 6 小時。",time:"23:36"}]}},
   notice:{t:"9/5 離職預告訊息",i:"chat-circle-text",doc:{type:"chat",title:"店長 陳先生",sub:"2026/09/05",
    msgs:[{me:1,t:"店長，我做到 9/27 最後一班，先跟您說一聲",time:"15:03"},{who:"店長",t:"好啦知道了",time:"15:20"}]}},
   dcard:{t:"Dcard 爆料文",i:"warning",trap:1,doc:{type:"post",site:"Dcard",color:"#006AA6",board:"工作板・剛剛",title:"茶語時光慣老闆，薪水說扣就扣",body:"店長根本吸血鬼，大家千萬不要去那家店打工……",likes:"128",comments:"46"}},
@@ -107,7 +107,7 @@ export const wage={
   {k:"quit",t:"算了，不想再花時間",d:"直接放棄這 18,400 元",loc:"home"}],
  judge:(F,r,has)=>{
   // 有 8/21 的加班紀錄，成功時多拿回盤點的加班費（6 小時，約 1,608 元）
-  const ot=(o,extra)=>has("ot")?{...o,back:o.back+extra,note:`8/21 的群組紀錄證明店長要求無薪盤點，另外拿回加班費 ${extra.toLocaleString()} 元。`}:o;
+  const ot=(o,extra)=>has("ot")?{...o,back:o.back+extra,note:`你和阿哲核對了 8 月累計約 6 小時的盤點紀錄，這次另外拿回加班費 ${extra.toLocaleString()} 元。`}:o;
   if(r==="abuse")return{k:"abuse",back:0};if(r==="quit")return{k:"quit",back:0};
   if(has("drink"))return{k:"theft",back:9000};
   if(has("dcard"))return{k:"counter",back:10000};

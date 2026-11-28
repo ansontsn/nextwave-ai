@@ -18,6 +18,12 @@ export const NPC = {
   landlord: { n: "房東 林先生", face: bust({ bg: "#D9CBB0", hair: "#A9A39A", shirt: "#7C8A6E", style: "older", glasses: 1 }) },
   boss:     { n: "店長 陳先生", face: bust({ bg: "#E4CBB6", hair: "#1F1A17", shirt: "#3A3430", apron: "#123B35" }) },
   mate:     { n: "同事 阿哲",   face: bust({ bg: "#D7E0D2", hair: "#1F1A17", shirt: "#6F8763", apron: "#F3EEE2" }) },
+  driver:   { n: "轎車駕駛 張先生", face: bust({ bg: "#D3D7DB", hair: "#3B3530", shirt: "#8FA3B5", style: "older" }) },
+  doctor:   { n: "急診 李醫師",   face: bust({ bg: "#DCE8EE", hair: "#2B2420", shirt: "#F7F7F5", glasses: 1, apron: "#9CC3CF" }) },
+  adjuster: { n: "保險理賠 周專員", face: bust({ bg: "#E1DCD2", hair: "#1F1A17", shirt: "#2E3B4E", apron: "#F4EFE3" }) },
+  officer:  { n: "派出所 員警",   face: bust({ bg: "#CFD8E6", hair: "#1F1A17", shirt: "#2C4A78", apron: "#2C4A78" }) },
+  mediator: { n: "調解委員 黃女士", face: bust({ bg: "#E8D9C8", hair: "#7C736A", shirt: "#7A4E5A", style: "long", glasses: 1 }) },
+  scammer:  { n: "賣家「阿凱」",   face: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#4A5568"/><circle cx="24" cy="19" r="8" fill="#A0AEC0"/><path d="M8 48c1-10 8-14 16-14s15 4 16 14z" fill="#A0AEC0"/><text x="24" y="23" font-size="10" text-anchor="middle" fill="#4A5568" font-family="sans-serif">?</text></svg>` },
   phone:    { n: "手機通知",     face: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#26343C"/><rect x="16" y="9" width="16" height="30" rx="3" fill="#F4EFE3"/><rect x="18" y="13" width="12" height="20" rx="1" fill="#8EDB5A"/><circle cx="24" cy="36" r="1.4" fill="#26343C"/></svg>` }
 };
 export const cameo = id => `<span class="cameo">${NPC[id].face}</span>`;

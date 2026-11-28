@@ -1,4 +1,5 @@
 // 場景一：租屋押金被扣光
+import { SMALL_CLAIM_FEE } from "../util.js";
 export const deposit={
  id:"deposit",on:1,title:"租屋押金被扣光",sub:"租屋糾紛・蒐證、見律師、要回押金",icon:"house-line",store:"deposit-ends",
  start:17*60+10,limit:50,hudLab:"房東 18:00 到",enter:"走進房間",artLabel:"套房場景",startPos:[270,240],
@@ -6,7 +7,7 @@ export const deposit={
  <p>他 <b>18:00</b> 會來收鑰匙，交出鑰匙後你就進不了這個房間了。明天早上你約了律師。</p>
  <p>每個動作都會花時間。蒐集證據、見律師、選擇對策，你的選擇會走向 <b>${Object.keys(deposit.ends).length} 種結局</b>。</p>`},
  coach:{h:"點一下標記開始調查",p:"每個動作都會花掉時間。<br>18:00 房東一到，就不能再蒐證了。"},
- roomHint:"點標記調查。小安會走過去做事，你可以接著點下一個地方。",
+ roomHint:"點標記調查。每個動作都會花時間，18:00 房東就會來收鑰匙。",
  early:"提早交鑰匙，去見律師",
  bell:{tag:"叮咚",h:"房東來收鑰匙了",p:"你帶著背包裡的東西離開。接下來要找人諮詢，你會去哪裡？"},
  items:{
@@ -22,34 +23,20 @@ export const deposit={
   witness:{t:"鄰居證詞：之前就漏水",i:"users",doc:{type:"quote",quote:"上一個房客也抱怨過那面牆漏水啦，房東一直都沒修。",who:"隔壁 陳阿姨",meta:"願意出面作證・已留電話"}},
   ig:{t:"罵房東的 IG 限動",i:"warning",trap:1,doc:{type:"post",site:"Instagram 限動",color:"#C13584",board:"剛剛",title:"爛房東扣光押金 #避雷 #林＊雄",body:"這種人怎麼還能出租房子，大家幫我分享……",likes:"212",comments:"58"}}},
  spots:[
-  {k:"phone",n:"手機",x:178,y:140,acts:[
+  {k:"phone",n:"手機",x:182,y:112,acts:[
    {k:"lineX",need:"repaired",t:"匯出完整 LINE 報修對話",m:10,r:"對話含日期與前後文，8/19 你傳的漏水照片也在裡面。"},
    {k:"lineS",need:"repaired",t:"快速截圖 LINE 報修訊息",m:5,r:"省時間，但截圖容易被質疑剪接。"},
    {k:"pay",t:"從網銀找押金匯款紀錄",m:5,r:"找到了：2025/10/01 轉帳 24,000 元給房東。"},
    {k:"ig",t:"發 IG 限動痛罵房東",m:10,r:"發完很爽……但點名罵人可能惹上妨害名譽的麻煩。"}]},
-  {k:"drawer",n:"抽屜",x:226,y:190,acts:[{k:"lease",t:"翻出租賃契約正本",m:5,r:"契約寫明押金 24,000 元，退租時無息返還。"}]},
-  {k:"bath",n:"浴室",x:310,y:110,acts:[{k:"bath",t:"拍下壁癌與漏水的水管",m:10,r:"拍到水管接頭鏽蝕滲水，壁癌就在正後方。"}]},
-  {k:"room",n:"整個房間",x:205,y:60,acts:[{k:"photos",t:"逐一拍下各角落的現況",m:15,r:"地板、牆面、家具都很乾淨，照片自帶拍攝時間。"}]},
-  {k:"win",n:"窗外",x:60,y:50,acts:[{k:"witness",t:"跟隔壁陳阿姨聊聊",m:15,r:"阿姨說：「上一個房客也抱怨過那面牆漏水啦！」"}]},
-  {k:"fridge",n:"冰箱",x:37,y:132,acts:[{k:"noodle",t:"先煮碗泡麵",m:15,r:"好吃，但時間少了 15 分鐘。"}]},
-  {k:"sofa",n:"沙發",x:115,y:200,acts:[{k:"nap",t:"躺一下滑手機",m:20,r:"一回神，20 分鐘不見了。"}]}],
+  {k:"drawer",n:"抽屜",x:210,y:138,acts:[{k:"lease",t:"翻出租賃契約正本",m:5,r:"契約寫明押金 24,000 元，退租時無息返還。"}]},
+  {k:"bath",n:"浴室",x:274,y:70,acts:[{k:"bath",t:"拍下壁癌與漏水的水管",m:10,r:"拍到水管接頭鏽蝕滲水，壁癌就在正後方。"}]},
+  {k:"room",n:"整個房間",x:215,y:198,acts:[{k:"photos",t:"逐一拍下各角落的現況",m:15,r:"地板、牆面、家具都很乾淨，照片自帶拍攝時間。"}]},
+  {k:"win",n:"窗外",x:40,y:64,acts:[{k:"witness",t:"跟隔壁陳阿姨聊聊",m:15,r:"阿姨說：「上一個房客也抱怨過那面牆漏水啦！」"}]},
+  {k:"fridge",n:"冰箱",x:27,y:150,acts:[{k:"noodle",t:"先煮碗泡麵",m:15,r:"好吃，但時間少了 15 分鐘。"}]},
+  {k:"sofa",n:"沙發",x:95,y:140,acts:[{k:"nap",t:"躺一下滑手機",m:20,r:"一回神，20 分鐘不見了。"}]}],
  pos:{phone:[200,230],drawer:[218,242],bath:[296,234],room:[252,238],win:[88,206],fridge:[76,240],sofa:[172,214]},
  pose:{lineX:"phone",lineS:"phone",pay:"phone",ig:"angry",lease:"search",bath:"photo",photos:"photo",witness:"talk",noodle:"eat",nap:"lie"},
- art:()=>`<rect width="360" height="250" fill="var(--wall)"/>
- <polygon points="0,170 360,170 360,250 0,250" fill="var(--floor)"/>
- <g opacity=".22" stroke="var(--wood)">${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="${i*45}" y1="170" x2="${i*45-30}" y2="250"/>`).join("")}</g>
- <rect x="0" y="166" width="360" height="5" fill="#D9CDB6"/>
- <rect x="22" y="24" width="76" height="70" rx="4" fill="#A9D3E0" stroke="var(--wood)" stroke-width="5"/>
- <circle cx="80" cy="44" r="9" fill="#F0D08A"/><line x1="60" y1="24" x2="60" y2="94" stroke="var(--wood)" stroke-width="3"/>
- <rect x="270" y="40" width="80" height="130" fill="#D9D2C2" stroke="var(--wood)" stroke-width="4"/>
- <ellipse cx="300" cy="96" rx="22" ry="30" fill="#7c8a5a" opacity=".5"/><ellipse cx="318" cy="120" rx="14" ry="18" fill="#5e6b45" opacity=".45"/>
- <circle cx="340" cy="108" r="3" fill="var(--wood)"/>
- <rect x="14" y="110" width="46" height="80" rx="6" fill="#E9EDEE" stroke="#A3ACAE" stroke-width="2"/><line x1="14" y1="140" x2="60" y2="140" stroke="#A3ACAE" stroke-width="2"/>
- <rect x="150" y="160" width="100" height="10" fill="var(--wood)"/><rect x="156" y="170" width="6" height="45" fill="var(--wood)"/><rect x="238" y="170" width="6" height="45" fill="var(--wood)"/>
- <rect x="196" y="176" width="44" height="28" rx="3" fill="var(--wood)" stroke="#5a412d" stroke-width="2"/><rect x="212" y="188" width="12" height="4" rx="2" fill="#e7d3b0"/>
- <rect x="168" y="146" width="20" height="14" rx="3" fill="#15211D"/><rect x="170" y="148" width="16" height="10" rx="2" fill="#7fd6c4"/>
- <path d="M70 200 h90 a10 10 0 0 1 10 10 v26 h-110 v-26 a10 10 0 0 1 10 -10z" fill="#3E6F66"/><rect x="66" y="222" width="108" height="16" rx="6" fill="#2F5A52"/>
- <rect x="100" y="60" width="40" height="30" fill="#FCFBF7" stroke="var(--wood)" stroke-width="3"/><path d="M104 84 l10-12 8 8 6-6 8 10z" fill="#9fc58a"/>`,
+ bg:"assets/deposit/bg.webp",view:[360,240],noMe:1,
  chans:[
   {k:"free",t:"免費法律諮詢",d:"公所、法扶、律師公會等。不用錢，但時間短、要排隊。",tag:"免費・限 15 分鐘",free:1,lim:15,who:"林律師",loc:"office"},
   {k:"paid",t:"付費律師諮詢",d:"時間比較充裕，可以談得比較深入。",tag:"NT$2,000 / 30 分鐘",lim:30,who:"王律師",loc:"law"},
@@ -100,7 +87,7 @@ export const deposit={
  whynot:{pay:"匯款紀錄證明你付了錢",lease:"租約證明你們有租賃關係",photos:"點交照片證明退租時房子的狀況",lineX:"LINE 對話證明你通知過房東漏水",lineS:"LINE 截圖證明你通知過房東漏水",bath:"水管照片證明壁癌來自漏水",witness:"鄰居證詞證明漏水早就存在",ig:"罵人的限動證明不了任何要件，還可能惹上妨害名譽"},
  routes:[
   {k:"med",t:"申請區公所調解",d:"免費，約 1～2 個月",loc:"office"},
-  {k:"small",t:"提起小額訴訟",d:"第一審裁判費 1,500 元，約數個月",loc:"court"},
+  {k:"small",t:"提起小額訴訟",d:`第一審裁判費 ${SMALL_CLAIM_FEE.toLocaleString()} 元，約數個月`,loc:"court"},
   {k:"crim",t:"告房東詐欺",d:"刑事告訴，不用裁判費",loc:"police"},
   {k:"quit",t:"算了，不想再花時間",d:"直接放棄這 24,000 元",loc:"home"}],
  judge:(F,r,has,flag=()=>false)=>{
@@ -127,7 +114,7 @@ export const deposit={
   if(!has("pay")&&!has("lease"))m.push("準備押金匯款紀錄或租約");
   if(!has("witness"))m.push("找鄰居作證漏水早就存在");return m},
  tips:(k,miss)=>k==="full"?[]:k==="abuse"?["先選一個管道，帶著案情卡去","需要時再找付費律師深入處理"]:k==="crim"?["押金爭議優先走調解或小額訴訟"]:k==="counter"?["不要在網路上點名罵人，留著證據交給律師處理"]:k==="quit"?["24,000 元的押金，調解是免費的，值得一試",...miss.slice(0,1)]:miss,
- money:"拿回押金",court:r=>r==="small"?["第一審裁判費",1500]:null,
+ money:"拿回押金",court:r=>r==="small"?["第一審裁判費",SMALL_CLAIM_FEE]:null,
  card:(flags={repaired:true})=>({type:"租屋押金返還",story:"2026/09/30 退租當天，房東以 LINE 通知要扣除全部押金 24,000 元修繕壁癌。我在 8/19 發現浴室牆壁滲水。"+(flags.repaired?"當天已用 LINE 報修，房東回覆會找人查看，退租時仍未修好。":"當天沒有向房東報修。"),
   tl:[["2025/10/01","簽約入住，匯款押金 24,000 元"],["2026/08/19",flags.repaired?"發現房東擅自進房，用 LINE 要求事先通知並報修浴室漏水":flags.angry?"發現房東擅自進房，打電話抗議進房一事，未提到漏水":"發現房東擅自進房及浴室滲水，當天未聯絡房東"],["2026/09/30","房東通知押金全額扣除，當天退租交還鑰匙"]],
   want:24000,min:18000,ask:"房東可以因為壁癌扣押金嗎？我該先調解還是直接提告？"})
