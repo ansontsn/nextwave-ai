@@ -1,21 +1,36 @@
 # 法律闖關 V2
 
-限時蒐證的法律冒險遊戲。純前端靜態網站，不需要編譯、不需要安裝套件。
+城市地圖式的法律生活遊戲「小安的夏末」。純前端靜態網站，不需要編譯、不需要安裝套件。以電腦橫式畫面為主。
 
 ## 檔案結構
 
 ```
-index.html            頁面骨架
-css/styles.css        全站樣式（配色、字體、動畫都在最上面的 :root）
-js/main.js            進入點
-js/engine.js          遊戲引擎：蒐證、諮詢、候診、拼圖、結局、案情卡
-js/character.js       角色與頭像（SVG）
+index.html            遊戲主畫面：城市地圖、四角介面、案件視窗、事件對話、標題畫面
+css/styles.css        基礎樣式與案件畫面（配色、字體、動畫在最上面的 :root）
+css/docs.css          擬真證據文件、律師桌面與資料夾
+css/map.css           城市地圖、地點名牌、月曆、帳本、資訊面板
+css/story.css         標題畫面、事件對話、地圖選擇模式、案件視窗、尾聲
+js/story.js           進入點＋故事主線：時間軸、事件對話、存檔、結算
+js/map.js             地圖控制器：地點資料、拖曳縮放、選擇模式、翻頁
+js/ambient.js         地圖環境動畫：車流、雲影、噴水池、飛鳥
+js/npc.js             人物肖像（房東、店長、學姊……）
+js/engine.js          案件引擎：蒐證、諮詢、候診、資料夾、拼圖、結局、案情卡
+js/docs.js            擬真證據文件（LINE、打卡單、網銀……）
+js/character.js       蒐證房間裡的角色（SVG）
 js/util.js            小工具
-js/scenes/index.js    場景清單（新增場景要在這裡註冊）
-js/scenes/deposit.js  場景一：租屋押金被扣光
-js/scenes/wage.js     場景二：打工薪水被拖欠
-故事規劃.md           四個場景的故事設計
+js/scenes/            案件劇本（deposit 押金、wage 欠薪；index.js 註冊）
+assets/map/city.webp  城市地圖插畫
+assets/wage/bg.webp   飲料店員工休息室插畫
+art-samples/          生圖樣張與提示詞（不會被遊戲載入）
+故事規劃.md           主線事件鏈與四個案件的設計
 ```
+
+## 主線怎麼改
+
+- 時間軸在 `js/story.js` 最上面的 `TL`：每一步有日子、地點、人物、對話、選項。
+- 選項的 `fx` 會設定旗標（例如 `repaired`、`ot`），案件劇本用動作上的 `need:"旗標"` 決定那個蒐證動作會不會出現，`judge` 也可以讀旗標。
+- 地點座標在 `js/map.js` 的 `LOCS`（地圖圖片寬高的百分比）。
+- 進度存在瀏覽器的 localStorage（`lawgame-v2-save`），標題畫面可以「繼續」或「重新開始」。
 
 ## 本機預覽
 

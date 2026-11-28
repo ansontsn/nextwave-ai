@@ -173,7 +173,7 @@ b{font-weight:600}
 .chead span{display:block;font-size:12px;line-height:16px;color:var(--mute)}
 .chead .live{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--ok)}
 .chead .live::before{content:"";width:8px;height:8px;border-radius:9999px;background:var(--ok)}
-.chat{display:flex;flex-direction:column;gap:12px;padding:24px 16px;background:var(--paper2);height:400px;overflow-y:auto;overscroll-behavior:contain}
+.chat{display:flex;flex-direction:column;gap:12px;padding:24px 16px;background:var(--paper2);height:clamp(200px,calc(100vh - 620px),400px);overflow-y:auto}
 .chat>*{flex:none}
 .msg{display:flex;gap:8px;align-items:flex-end;max-width:86%}
 .msg.L{align-self:flex-start}.msg.C{align-self:flex-end;flex-direction:row-reverse}

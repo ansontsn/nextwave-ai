@@ -9,6 +9,12 @@ const STEPS=["序章","蒐證","管道","候診","諮詢","拼圖","抉擇","結
 const PH_STEP={intro:0,room:1,bell:1,channel:2,abuseScene:2,wait:3,consult:4,puzzle:5,route:6,end:7};
 
 let S=null,G=null,tick=null,CD;
+// 故事模式：由地圖主線呼叫 startCase()，OPT 帶入前面事件留下的旗標、證據，以及回到地圖的掛鉤
+let OPT=null;
+const flag=k=>!!(OPT&&OPT.flags&&OPT.flags[k]);
+const vis=a=>!a.need||flag(a.need);
+const acts=s=>s.acts.filter(vis);
+const scrollTop=()=>{const el=OPT&&OPT.scroller;(el||window).scrollTo({top:0,behavior:"smooth"})};
 const store={
  get:id=>{try{
   const saved=JSON.parse(localStorage.getItem(SC[id].store)||"[]");
@@ -36,7 +42,7 @@ function stepsHtml(){const i=PH_STEP[G.ph]??0;return `<nav class="steps" aria-la
 function show(h,keep){
  $("#main").innerHTML=(G.pick?stepsHtml():"")+h;
  if(keep)$$("#main .card,#main .scene,#main .verdict,#main .sc,#main .stmt").forEach(c=>c.style.animation="none");
- else window.scrollTo({top:0,behavior:"smooth"});
+ else scrollTop();
 }
 function dock(btns){$("#dock").innerHTML=btns.map((b,i)=>`<button class="btn ${b.g?'ghost':''}" data-i="${i}" ${b.dis?'disabled':''}>${esc(b.t)}</button>`).join("");$("#dock").querySelectorAll("button").forEach(e=>e.onclick=btns[+e.dataset.i].f)}
 function invHtml(){const k=[...G.inv];return `<div class="inv">${k.length?k.map(x=>`<button class="ev ${S.items[x].trap?'trap':''} ${G.fresh===x?'new':''}" data-doc="${x}" aria-label="查看：${esc(S.items[x].t)}">${mini(S.items[x],88)}<span>${esc(S.items[x].t)}</span></button>`).join(""):'<div class="ev empty">背包還是空的</div>'}</div>`}
@@ -49,18 +55,19 @@ function intro(){
    return `<button class="sc ${c.on?'':'lock'}" data-id="${id}" ${c.on?'':'aria-disabled="true"'}><span class="ic">${IC(c.on?c.icon:'lock-simple')}</span><div><b>${esc(c.title)}</b><span>${esc(c.sub)}</span></div><em>${c.on?`結局 ${g} / ${n}`:'即將推出'}</em></button>`}).join("")}</div>`);
   $$(".sc").forEach(b=>b.onclick=()=>{const c=SC[b.dataset.id];if(c.on){S=c;G.pick=c.id;draw()}});
   dock([{t:"選一個事件開始",dis:1,f:()=>{}}]);return}
+ const carried=OPT&&G.inv.size?`<section class="card"><div class="sec-h"><h3>你之前留下的證據</h3><span class="mute">${G.inv.size} 件</span></div><p class="mute">前幾天的選擇，讓你一開始就有這些證據。</p>${invHtml()}</section>`:"";
  show(`<section class="card"><p class="eyebrow">Prologue · 序章</p><h1>${esc(S.intro.h)}</h1>
  <dl class="facts">${S.intro.facts.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
- <div class="prose">${S.intro.html()}</div></section>${collHtml()}`);
- dock([{t:"返回",g:1,f:()=>{G.pick=null;draw()}},{t:S.enter,f:()=>{G.ph="room";draw()}}]);
+ <div class="prose">${S.intro.html()}</div></section>${carried}${OPT?"":collHtml()}`);
+ dock(OPT?[{t:S.enter,f:()=>{G.ph="room";draw()}}]:[{t:"返回",g:1,f:()=>{G.pick=null;draw()}},{t:S.enter,f:()=>{G.ph="room";draw()}}]);
 }
 
 /* ---- 蒐證房間 ---- */
 // 場景可以是程式畫的 SVG（art），也可以是插畫背景（bg）。插畫場景設 noMe，不放程式畫的角色
 function roomSvg(){const [w,h]=S.view||[360,250];
  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(S.artLabel)}">${S.bg?`<image href="${S.bg}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`:''}${S.art?S.art():''}${S.noMe?'':'<g id="me"><g id="meflip"><g id="mepose"></g></g></g>'}<g id="spots"></g></svg>`}
-const spotDone=s=>s.acts.every(a=>!avail(a));
-function spotsHtml(){return S.spots.map(s=>{const d=spotDone(s),mk=d?(s.acts.some(a=>G.done.has(a.k))?'✓':'×'):'+',w=s.n.length*11+14;
+const spotDone=s=>acts(s).every(a=>!avail(a));
+function spotsHtml(){return S.spots.map(s=>{const d=spotDone(s),mk=d?(acts(s).some(a=>G.done.has(a.k))?'✓':'×'):'+',w=s.n.length*11+14;
  return `<g class="hs ${d?'done':''}" tabindex="0" role="button" data-k="${s.k}" aria-label="${esc(s.n)}${d?'（沒有可執行動作）':''}">
  <circle class="hit" cx="${s.x}" cy="${s.y}" r="18"/><circle class="ring" cx="${s.x}" cy="${s.y}" r="10"/><circle class="dot" cx="${s.x}" cy="${s.y}" r="8.5"/><text class="q" x="${s.x}" y="${s.y+4}">${mk}</text>
  <rect class="pill" x="${s.x-w/2}" y="${s.y+13}" width="${w}" height="18" rx="9"/><text class="lb" x="${s.x}" y="${s.y+25.5}">${esc(s.n)}</text></g>`}).join("")}
@@ -98,19 +105,19 @@ function showSheet(label,html){
 function openSpot(k){
  const s=S.spots.find(x=>x.k===k),left=S.limit-G.used;
  const dialog=showSheet(s.n,`<div class="grab"></div><h2>${esc(s.n)}</h2><p class="mute">選一個動作，按下就會執行並扣掉時間。</p>
- <div class="opts">${s.acts.map(a=>{const d=G.done.has(a.k),gn=gone(a),no=a.m>left||missesDeadline(a),st=d?'已完成 ✓':gn?(a.goneTxt||'已失效'):no?(missesDeadline(a)?'截止前來不及完成':'時間不夠'):'執行';
+ <div class="opts">${acts(s).map(a=>{const d=G.done.has(a.k),gn=gone(a),no=a.m>left||missesDeadline(a),st=d?'已完成 ✓':gn?(a.goneTxt||'已失效'):no?(missesDeadline(a)?'截止前來不及完成':'時間不夠'):'執行';
   return `<button class="opt act ${gn?'gone':''}" data-k="${a.k}" ${d||gn||no?'disabled':''}><span>${esc(a.t)}<span class="sub">花費 ${a.m} 分鐘${a.until!=null&&!d&&!gn?`・${hm(S.start+a.until)} 前有效`:''}</span></span><span class="go">${st}</span></button>`}).join("")}</div>
  <button class="btn ghost" id="close" style="width:100%;margin-top:16px">離開</button>`);
  $("#close").onclick=()=>dialog.close();
  $("#sheet").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
-  const a=s.acts.find(x=>x.k===b.dataset.k),it=S.items[a.k];
+  const a=acts(s).find(x=>x.k===b.dataset.k),it=S.items[a.k];
   dialog.close();
   G.used+=a.m;G.done.add(a.k);G.fresh=null;if(it){G.inv.add(a.k);G.fresh=a.k}
   const evs=(S.events||[]).filter(e=>!G.fired.has(e.at)&&G.used>=e.at);evs.forEach(e=>G.fired.add(e.at));
   hud();bindSpots();$("#invbox").innerHTML=invHtml();$("#invn").textContent=G.inv.size+" 件";
   moveTo(k,S.pose[a.k]||"idle");ping(k);
   toast(a.r+(evs.length?"\n\n"+evs.map(e=>e.t).join("\n"):""),evs.length||(it?it.trap:!a.info),evs.length?5600:3800);
-  if(G.used>=S.limit||!S.spots.some(sp=>sp.acts.some(avail))){G.lock=1;setTimeout(()=>{G.lock=0;ring(a.r)},evs.length?4200:2600)}
+  if(G.used>=S.limit||!S.spots.some(sp=>acts(sp).some(avail))){G.lock=1;setTimeout(()=>{G.lock=0;ring(a.r)},evs.length?4200:2600)}
  });
  const f=$("#sheet .opt:not([disabled])")||$("#close");if(f)f.focus({preventScroll:true});
 }
@@ -120,7 +127,19 @@ function ring(last){
  ${last?`<p class="mute">${esc(last)}</p>`:''}
  <p>${esc(S.bell.p)}</p>
  <div class="sec-h" style="margin-top:24px"><h3>你帶走的證據</h3><span class="mute">${G.inv.size} 件</span></div>${invHtml()}</section>`);
- dock([{t:"找人諮詢",f:()=>{G.ph="channel";draw()}}]);
+ dock([{t:OPT?"到地圖上找人諮詢":"找人諮詢",f:goChannel}]);
+}
+// 故事模式：回到地圖，讓玩家自己走去區公所、勞工局或律師事務所
+function goChannel(){
+ if(OPT&&OPT.pickChannel){OPT.pickChannel(S,chooseChan);return}
+ G.ph="channel";draw();
+}
+function chooseChan(k){
+ G.chan=S.chans.find(c=>c.k===k);
+ if(G.chan.k==="abuse"){abuse();return}
+ if(OPT&&OPT.skipWait){G.ph="consult";G.cq=0;G.chat=[];G.seen=0;G.asked=-1;G.ans=null;G.cmin=0;G.pk=null;G.askMin=0;G.cend=0;G.fact=4}
+ else{G.ph="wait";G.wi=0;G.fact=0;G.wl=null}
+ draw();
 }
 
 /* ---- 諮詢管道 ---- */
@@ -128,7 +147,7 @@ function channel(){
  show(`<section class="card chan"><p class="eyebrow">Counsel · 選擇管道</p><h2>要去哪裡問？</h2>
  <p class="mute">台灣有不少免費法律資源，但時間有限，準備好再去才問得到重點。</p>
  <div class="opts">${S.chans.map(c=>`<button class="opt" data-k="${c.k}"><span><b>${esc(c.t)}</b><span class="sub">${esc(c.d)}</span></span><small>${esc(c.tag)}</small></button>`).join("")}</div></section>`);
- $$(".opt").forEach(b=>b.onclick=()=>{G.chan=S.chans.find(c=>c.k===b.dataset.k);if(G.chan.k==="abuse"){abuse();return}G.ph="wait";G.wi=0;G.fact=0;G.wl=null;draw()});
+ $$(".opt").forEach(b=>b.onclick=()=>chooseChan(b.dataset.k));
  dock([{t:"選一個管道",dis:1,f:()=>{}}]);
 }
 function abuse(){
@@ -151,7 +170,7 @@ function waitRoom(keep){
  <div class="twob"><button class="bigbtn f" data-v="1">${IC("check-circle")}事實</button><button class="bigbtn e" data-v="0">${IC("fire")}情緒</button></div>
  <p class="mute" style="text-align:center;margin-top:12px">${i+1} / ${ST.length}</p>`}
  ${G.wl?`<div class="fb ${G.wl.ok?'':'w'}">${esc(G.wl.t)}</div>`:''}</section>`,keep);
- if(doneAll){dock([{t:"叮咚，輪到你了",f:()=>{G.ph="consult";G.cq=0;G.chat=[];G.seen=0;G.asked=-1;G.ans=null;G.cmin=0;G.pk=null;G.askMin=0;G.cend=0;window.scrollTo({top:0,behavior:"smooth"});draw()}}]);return}
+ if(doneAll){dock([{t:"叮咚，輪到你了",f:()=>{G.ph="consult";G.cq=0;G.chat=[];G.seen=0;G.asked=-1;G.ans=null;G.cmin=0;G.pk=null;G.askMin=0;G.cend=0;scrollTop();draw()}}]);return}
  dock([{t:"點上面的按鈕分類",dis:1,f:()=>{}}]);
  if(G.wleft==null)G.wleft=30;
  const tb=$("#tb");
@@ -168,7 +187,7 @@ const tabAccepts=f=>f.items.flatMap(([k])=>k.split("|")).concat(f.also||[]);
 const inFolder=k=>!!G.folder&&Object.values(G.folder).some(a=>a.includes(k));
 const covered=key=>S.covered(key,inFolder,k=>k.split("|").some(inFolder));
 const missingFolders=()=>S.fold.filter(f=>!covered(f.q)).map(f=>f.t);
-function whereToGet(keys){for(const k of keys.split("|"))for(const s of S.spots){const a=s.acts.find(x=>x.k===k);if(a)return `「${s.n}」→ ${a.t}`}return ""}
+function whereToGet(keys){for(const k of keys.split("|"))for(const s of S.spots){const a=acts(s).find(x=>x.k===k);if(a)return `「${s.n}」→ ${a.t}`}return ""}
 function openDoc(k){
  const it=S.items[k];if(!it)return;
  const dialog=showSheet(it.t,`<div class="grab"></div><p class="eyebrow">${it.trap?'Risky · 有風險的東西':'Evidence · 證據'}</p><h2>${esc(it.t)}</h2>
@@ -227,6 +246,13 @@ function endFreeConsult(unfinished){
  hud();consult();dock([{t:"離開諮詢",f:()=>{G.ph="puzzle";draw()}}]);
 }
 let tleft=20;
+// 新問題出現時，把回答選項捲到底部按鈕列上方，避免被蓋住或要自己找
+function revealReply(){
+ const r=$(".reply");if(!r)return;
+ const sc=OPT&&OPT.scroller,dockH=($("#dock")?.getBoundingClientRect().height||0)+32;
+ const over=r.getBoundingClientRect().bottom-(innerHeight-dockH);
+ if(over>0)(sc||window).scrollBy({top:over,behavior:"smooth"});
+}
 function consult(){
  clearInterval(tick);
  if(G.pk==null){packet();return}
@@ -272,6 +298,7 @@ function consult(){
    }
   },900);
  };
+ if(wait)revealReply();
  if(wait){
   tleft=20;const tb=$("#tb"),ts=$("#tsec"),sel=new Set();
   tick=setInterval(()=>{tleft-=.1;if(tb)tb.style.transform=`scaleX(${Math.max(0,tleft/20)})`;if(ts)ts.textContent=Math.ceil(Math.max(0,tleft))+" 秒";if(tleft<=0){clearInterval(tick);finish(sel.size?[...sel]:-1)}},100);
@@ -316,8 +343,11 @@ function route(){
  const N=S.req.length;
  show(`<section class="card"><p class="eyebrow">Decision · 最終抉擇</p><h2>律師說明完選項，你要怎麼做？</h2>
  <p class="mute">諮詢花了 ${G.cmin} 分鐘${G.chan.free?'（免費）':`，費用 NT$${fee().toLocaleString()}`}。要件拼圖完成 <b>${G.F} / ${N}</b> 格${G.F===N?'，主張很完整':G.F>=N-1?'，還算站得住':'，證據有缺口'}。</p>
- <div class="opts">${S.routes.map(r=>`<button class="opt" data-k="${r.k}"><span>${esc(r.t)}</span><small>${esc(r.d)}</small></button>`).join("")}</div></section>`);
- $$(".opt").forEach(b=>b.onclick=()=>{G.route=b.dataset.k;G.ph="end";draw()});
+ ${OPT&&OPT.pickRoute?`<div class="fb n">律師把幾條路寫在紙上給你：${S.routes.map(r=>`<b>${esc(r.t)}</b>`).join("、")}。<br>回到地圖，走去對的地方，就是你的決定。</div>`:
+ `<div class="opts">${S.routes.map(r=>`<button class="opt" data-k="${r.k}"><span>${esc(r.t)}</span><small>${esc(r.d)}</small></button>`).join("")}</div>`}</section>`);
+ const pick=k=>{G.route=k;G.ph="end";draw()};
+ if(OPT&&OPT.pickRoute){dock([{t:"到地圖上做決定",f:()=>OPT.pickRoute(S,pick)}]);return}
+ $$(".opt").forEach(b=>b.onclick=()=>pick(b.dataset.k));
  dock([{t:"選擇一條路",dis:1,f:()=>{}}]);
 }
 function why(k){
@@ -327,23 +357,25 @@ function why(k){
  return{txt:S.endTxt[k],tips:S.tips(k,miss)};
 }
 function end(){
- const J=S.judge(G.F||0,G.route,has),W=why(J.k),e=S.ends[J.k],keys=Object.keys(S.ends);
+ const J=S.judge(G.F||0,G.route,has,flag),W=why(J.k),e=S.ends[J.k],keys=Object.keys(S.ends);
  store.add(S.id,J.k);
  const cf=fee(),ct=S.court(G.route),court=ct?ct[1]:0,net=J.back-cf-court;
  const good=[...G.inv].filter(k=>!S.items[k].trap);
  show(`<section class="verdict"><div class="seal">結局<br>${esc(e.s)}</div><p class="eyebrow">Ending ${keys.indexOf(J.k)+1} / ${keys.length}</p>
- <h2>${esc(e.n)}</h2><p>${esc(W.txt[0])}</p><p class="mute">${esc(W.txt[1])}</p>
+ <h2>${esc(e.n)}</h2><p>${esc(W.txt[0])}</p>${J.note?`<p class="fb">${esc(J.note)}</p>`:""}<p class="mute">${esc(W.txt[1])}</p>
  <div class="money"><span>${esc(S.money)}</span><span>+${J.back.toLocaleString()}</span>
  ${G.chan&&G.chan.k!=="abuse"?`<span>${G.chan.free?'免費諮詢':'律師諮詢費'}（${G.cmin} 分）</span><span>${cf?'-':''}${cf.toLocaleString()}</span>`:''}
  ${ct?`<span>${esc(ct[0])}</span><span>${court?'-':''}${court.toLocaleString()}</span>`:''}<span class="tot">最後結算</span><span class="tot">${net<0?'-':'+'}${Math.abs(net).toLocaleString()} 元</span></div>
  ${W.tips.length?`<h3>如果當初……</h3><ul class="tips">${W.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:''}</section>
  <section class="card file" id="cardbox"></section>
- ${collHtml()}
- <button class="btn ghost" id="home" style="width:100%;margin-top:16px">回到事件選單</button>`);
- $("#home").onclick=()=>{reset();draw()};
+ ${OPT?"":collHtml()}
+ ${OPT?"":`<button class="btn ghost" id="home" style="width:100%;margin-top:16px">回到事件選單</button>`}`);
+ if(!OPT)$("#home").onclick=()=>{reset();draw()};
  cardInit(good);
+ const result={k:J.k,name:e.n,seal:e.s,back:J.back,net,route:G.route};
+ const last=OPT?{t:"回到地圖",f:()=>{const o=OPT;OPT=null;clearInterval(tick);o.onEnd(result)}}:{t:"再玩一次",f:()=>{const id=S.id;reset();G.pick=id;draw()}};
  dock([{t:"複製案情卡",g:1,f:async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(cardText());b.textContent="已複製 ✓"}catch(x){const dialog=showSheet("手動複製案情卡",`<h2>手動複製案情卡</h2><div class="fld"><textarea aria-label="案情卡全文" rows="8" readonly></textarea></div><button class="btn ghost">關閉</button>`);
-  const field=dialog.querySelector("textarea");field.value=cardText();field.focus();field.select();dialog.querySelector("button").onclick=()=>dialog.close()}}},{t:"再玩一次",f:()=>{const id=S.id;reset();G.pick=id;draw()}}]);
+  const field=dialog.querySelector("textarea");field.value=cardText();field.focus();field.select();dialog.querySelector("button").onclick=()=>dialog.close()}}},last]);
 }
 
 /* ---- 案情卡 ---- */
@@ -387,8 +419,18 @@ function cardText(){
 
 function draw(){hud();({intro,room,channel,wait:waitRoom,consult,puzzle,route,end})[G.ph]()}
 
-export function start(){
+let docsBound=false;
+function bindDocs(){
  // 任何帶 data-doc 的元素（背包、對話裡的文件、桌上的「查看」）點了都會放大文件
- document.addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b&&S){e.preventDefault();openDoc(b.dataset.doc)}});
- reset();draw();
+ if(docsBound)return;docsBound=true;
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b&&S&&G&&G.pick){e.preventDefault();openDoc(b.dataset.doc)}});
 }
+export function start(){bindDocs();reset();draw()}
+
+// 故事模式入口：opts = { flags, inv:[先帶進來的證據], skipWait, scroller, pickChannel(S, choose), pickRoute(S, choose), onEnd(result) }
+export function startCase(id,opts){
+ bindDocs();reset();OPT=opts;S=SC[id];G.pick=id;
+ (opts.inv||[]).forEach(k=>{if(S.items[k])G.inv.add(k)});
+ draw();
+}
+export function caseItems(id){return SC[id].items}
