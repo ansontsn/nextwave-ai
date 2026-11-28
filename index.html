@@ -20,6 +20,7 @@
 <body class="map-page">
 
 <!-- 城市地圖 -->
+<div id="map-ui" inert>
 <div class="viewport" id="viewport">
   <div class="stage" id="stage">
     <img id="mapimg" alt="小安住的城市街區地圖">
@@ -57,23 +58,26 @@
   <div class="paper legend"><span><i></i>生活地點</span><span><i class="h"></i>求助地點</span></div>
 </div>
 
-<div class="paper pickbar" id="pickbar" role="status"></div>
-<aside class="panel paper" id="panel" aria-live="polite"></aside>
+<div class="paper pickbar" id="pickbar" role="status" inert></div>
+<aside class="panel paper" id="panel" aria-live="polite" inert></aside>
+</div>
 <div class="daycut" id="daycut"></div>
 
 <!-- 案件視窗：蓋在地圖上的卷宗（引擎畫在這裡） -->
 <div class="casewin" id="casewin">
+  <div class="case-scroll">
   <div class="case-sheet">
     <header class="hud" id="hud"></header>
     <main id="main" tabindex="-1"></main>
     <p class="foot">示範用的虛構案例。費用、期間與結果為簡化的遊戲設定，實際以法院、勞工局與區公所公告為準，不構成法律意見。</p>
+  </div>
   </div>
   <div class="dock"><div id="dock"></div></div>
   <div id="sheet"></div>
 </div>
 
 <!-- 事件對話、尾聲 -->
-<div class="scene-modal" id="scene"></div>
+<div class="scene-modal" id="scene" inert></div>
 <!-- 標題畫面 -->
 <div class="title" id="title"></div>
 

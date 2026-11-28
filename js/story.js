@@ -107,27 +107,57 @@ const TL = [
 ];
 
 /* ===== 存檔 ===== */
-const fresh = () => ({ step: 0, day: 1, money: START_MONEY, flags: {}, results: {}, consulted: 0 });
+const fresh = () => ({ step: 0, day: 1, money: START_MONEY, flags: {}, results: {} });
 let ST = fresh();
-const load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE) || "null"); return s && typeof s.step === "number" ? s : null; } catch (e) { return null; } };
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE));
+    if (!Number.isInteger(s?.step) || !TL[s.step]) return null;
+    const restored = fresh();
+    restored.step = s.step;
+    for (const k of ["repaired", "angry", "ot", "notice", "saved"]) {
+      if (s.flags?.[k] === 1 || s.flags?.[k] === true) restored.flags[k] = 1;
+    }
+    // 舊版可能已入帳，卻仍停在該案；依已完成的案件重建餘額與下一個事件。
+    for (const [i, ev] of TL.entries()) {
+      if (i > restored.step || ev.kind !== "case") continue;
+      const r = s.results?.[ev.c];
+      if (!r || !Number.isSafeInteger(r.net) || typeof r.name !== "string" || typeof r.k !== "string" || typeof r.route !== "string") {
+        restored.step = i;
+        break;
+      }
+      restored.results[ev.c] = r;
+      restored.money += r.net;
+      if (restored.step === i) restored.step++;
+    }
+    restored.day = TL[restored.step].day;
+    return restored;
+  } catch { return null; }
+}
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(ST)); } catch (e) { } };
 const clearSave = () => { try { localStorage.removeItem(SAVE); } catch (e) { } };
 
 /* ===== 地圖 ===== */
 const map = createMap({ onEvent: loc => { const ev = TL[ST.step]; if (ev && ev.loc === loc) runStep(ev); } });
+const mapUI = $("#map-ui");
 
 function enterStep() {
   const ev = TL[ST.step];
+  mapUI.inert = !ev.loc;
   map.setState({ day: ST.day, total: TOTAL, money: ST.money, goal: ev.goal, tod: ev.tod, todLabel: ev.todLabel, events: ev.loc ? { [ev.loc]: { npc: ev.npc, t: ev.title, p: ev.teaser } } : {} });
   if (!ev.loc) setTimeout(() => runStep(ev), 500);
 }
-async function advance() {
-  ST.step++; save();
-  const ev = TL[ST.step];
-  if (ev.day > ST.day) { await map.dayCut(ev.day, ev.montage || []); ST.day = ev.day; save(); }
+async function advance(delay = 0) {
+  mapUI.inert = true;
+  const ev = TL[++ST.step];
+  ST.day = ev.day;
+  save();
+  if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+  await map.dayCut(ev.day, ev.montage || []);
   enterStep();
 }
 function runStep(ev) {
+  mapUI.inert = true;
   if (ev.kind === "talk" || ev.kind === "phone") return talk(ev);
   if (ev.kind === "case") return runCase(ev);
   if (ev.kind === "finale") return finale();
@@ -153,6 +183,7 @@ function talk(ev) {
     <div class="sc-vig ${ev.loc ? "" : "phone"}" style="${ev.loc ? vignette(ev.loc, 640, 200) : ""}"><span>DAY ${String(ST.day).padStart(2, "0")} · ${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）· ${esc(place)}</span></div>
     <div class="sc-body"><h2>${esc(ev.title)}</h2><div class="sc-log" id="sclog"></div><div class="sc-act" id="scact"></div></div></div>`;
   sceneEl.classList.add("show");
+  sceneEl.inert = false;
   const log = $("#sclog"), act = $("#scact");
   let i = 0;
   const add = html => { log.insertAdjacentHTML("beforeend", html); const last = log.lastElementChild; last.classList.add("in"); last.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
@@ -171,7 +202,7 @@ function talk(ev) {
       if (c.teach) add(`<div class="teach"><small>LAW NOTE · 法律小教室</small><b>${esc(c.teach.h)}</b><p>${esc(c.teach.t)}</p></div>`);
       if (c.item) add(`<div class="docs">${docCard(c.item, c.item.cap)}</div>`);
       act.innerHTML = `<button class="cta" id="done"><span>完成</span>${IC("check")}</button>`;
-      $("#done").onclick = () => { Object.assign(ST.flags, c.fx || {}); sceneEl.classList.remove("show"); advance(); };
+      $("#done").onclick = () => { Object.assign(ST.flags, c.fx || {}); sceneEl.inert = true; sceneEl.classList.remove("show"); advance(); };
       $("#done").focus({ preventScroll: true });
     };
     step();
@@ -190,23 +221,27 @@ function zoomDoc(ref) {
 
 /* ===== 完整案件：在地圖上方打開案件視窗 ===== */
 const caseEl = $("#casewin");
-const showCase = () => { caseEl.classList.add("show"); caseEl.inert = false; };
+const showCase = () => { mapUI.inert = true; caseEl.classList.add("show"); caseEl.inert = false; };
 const hideCase = () => { caseEl.classList.remove("show"); caseEl.inert = true; };
 function runCase(ev) {
   const f = ST.flags, inv = [];
   if (ev.c === "wage") { if (f.ot) inv.push("ot"); if (f.notice) inv.push("notice"); if (f.saved) inv.push("deduct"); }
-  showCase(); caseEl.scrollTop = 0;
+  if (ev.c === "deposit" && f.repaired) inv.push("lineS");
+  const scroller = caseEl.querySelector(".case-scroll");
+  showCase(); scroller.scrollTop = 0;
   startCase(ev.c, {
-    flags: f, inv, skipWait: !!ST.consulted, scroller: caseEl,
+    flags: f, inv, skipWait: Object.values(ST.results).some(r => r.route !== "abuse"), scroller,
     pickChannel: (S, choose) => {
       hideCase();
+      mapUI.inert = false;
       map.pick({ eyebrow: "Counsel · 找人諮詢", title: "要去哪裡問？", sub: "走到亮起來的地方。免費資源時間有限，準備好再去。",
         options: S.chans.filter(c => c.loc).map(c => ({ loc: c.loc, k: c.k, t: c.t, d: `${c.tag}・${c.d}` })),
         extra: [{ k: "abuse", t: "每個免費管道都跑一遍" }] })
-        .then(k => { if (k !== "abuse") ST.consulted = 1; save(); showCase(); choose(k); });
+        .then(k => { showCase(); choose(k); });
     },
     pickRoute: (S, choose) => {
       hideCase();
+      mapUI.inert = false;
       map.pick({ eyebrow: "Decision · 最終抉擇", title: "你要怎麼做？", sub: "走去對的地方，就是你的決定。",
         options: S.routes.filter(r => r.loc).map(r => ({ loc: r.loc, k: r.k, t: r.t, d: r.d })),
         no: "這件事不在這裡處理。" })
@@ -214,8 +249,8 @@ function runCase(ev) {
     },
     onEnd: r => {
       hideCase();
-      ST.results[ev.c] = r; ST.money += r.net; map.money(ST.money); save();
-      setTimeout(advance, 900);
+      ST.results[ev.c] = r; ST.money += r.net; map.money(ST.money);
+      advance(900);
     }
   });
 }
@@ -247,6 +282,7 @@ function finale() {
       <div class="row2"><button class="cta" id="again"><span>重新開始</span>${IC("arrow-counter-clockwise")}</button></div>
     </div></div>`;
   sceneEl.classList.add("show");
+  sceneEl.inert = false;
   $("#again").onclick = () => { clearSave(); location.reload(); };
 }
 
@@ -262,7 +298,7 @@ function title() {
         : `<button class="cta" id="tt-new"><span>開始遊戲</span>${IC("arrow-right")}</button>`}
     </div>
     <p class="tt-foot">約 15 分鐘・建議使用電腦・示範用的虛構案例，不構成法律意見</p></div>`;
-  const begin = () => { $("#title").classList.add("gone"); setTimeout(() => $("#title").remove(), 700); enterStep(); };
+  const begin = () => { const el = $("#title"); el.inert = true; el.classList.add("gone"); setTimeout(() => el.remove(), 700); enterStep(); };
   $("#tt-new").onclick = () => { clearSave(); ST = fresh(); save(); begin(); };
   const c = $("#tt-cont"); if (c) c.onclick = () => { ST = { ...fresh(), ...s }; begin(); };
 }

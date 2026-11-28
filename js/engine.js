@@ -12,7 +12,7 @@ let S=null,G=null,tick=null,CD;
 // 故事模式：由地圖主線呼叫 startCase()，OPT 帶入前面事件留下的旗標、證據，以及回到地圖的掛鉤
 let OPT=null;
 const flag=k=>!!(OPT&&OPT.flags&&OPT.flags[k]);
-const vis=a=>!a.need||flag(a.need);
+const vis=a=>!OPT||!a.need||flag(a.need);
 const acts=s=>s.acts.filter(vis);
 const scrollTop=()=>{const el=OPT&&OPT.scroller;(el||window).scrollTo({top:0,behavior:"smooth"})};
 const store={
@@ -210,7 +210,8 @@ function packet(keep){
  $$(".lc .pick").forEach(b=>b.onclick=()=>{G.fsel=G.fsel===b.dataset.k?null:b.dataset.k;G.fmsg=null;packet(1)});
  $$(".pdoc").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.out;Object.values(G.folder).forEach(a=>{const i=a.indexOf(k);if(i>=0)a.splice(i,1)});G.fmsg=null;packet(1)});
  $$(".pmiss").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.miss;
-  G.fmsg={ok:0,t:hasAny(k)?"這份就在桌上：先點它，再點這個分頁。":`這次沒帶到。蒐證時可以在${whereToGet(k)}。`};packet(1)});
+  const location=whereToGet(k);
+  G.fmsg={ok:0,t:hasAny(k)?"這份就在桌上：先點它，再點這個分頁。":location?`這次沒帶到。蒐證時可以在${location}。`:"先前的事件裡沒有留下這份紀錄。"};packet(1)});
  $$(".pocket").forEach(p=>{const go=()=>{
    if(!G.fsel){G.fmsg={ok:0,t:"先在下方點一份證據，再點要放的分頁。"};packet(1);return}
    const k=G.fsel,f=S.fold.find(x=>x.q===p.dataset.q),it=S.items[k];
@@ -351,7 +352,7 @@ function route(){
  dock([{t:"選擇一條路",dis:1,f:()=>{}}]);
 }
 function why(k){
- const miss=S.missing(has);
+ const miss=S.missing(has,OPT?.flags);
  if(G.slots)S.req.forEach((r,i)=>{if(!G.slots[i].length)miss.unshift(`「${r.t}」這一格沒有證據`)});
  if(G.cut)miss.push(`免費諮詢的 ${G.chan.lim} 分鐘已用完。${S.cutTip}。`);
  return{txt:S.endTxt[k],tips:S.tips(k,miss)};
@@ -380,7 +381,7 @@ function end(){
 
 /* ---- 案情卡 ---- */
 function cardInit(good){
- CD=Object.assign(S.card(),{ev:good.map(k=>({k,t:S.items[k].t,on:true}))});
+ CD=Object.assign(S.card(OPT?.flags),{ev:good.map(k=>({k,t:S.items[k].t,on:true}))});
  cardDraw();
 }
 function cardRequirements(){
@@ -430,7 +431,7 @@ export function start(){bindDocs();reset();draw()}
 // 故事模式入口：opts = { flags, inv:[先帶進來的證據], skipWait, scroller, pickChannel(S, choose), pickRoute(S, choose), onEnd(result) }
 export function startCase(id,opts){
  bindDocs();reset();OPT=opts;S=SC[id];G.pick=id;
- (opts.inv||[]).forEach(k=>{if(S.items[k])G.inv.add(k)});
+ (opts.inv||[]).forEach(k=>{if(S.items[k]){G.inv.add(k);G.done.add(k)}});
  draw();
 }
 export function caseItems(id){return SC[id].items}

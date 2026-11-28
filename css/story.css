@@ -21,7 +21,9 @@
 .loc.pick .mark{animation:markpulse 1.6s var(--ez) infinite}
 @keyframes markpulse{50%{box-shadow:0 0 0 10px rgba(214,183,127,.3)}}
 .pickbar{position:fixed;left:50%;top:24px;z-index:15;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:360px;padding:12px 28px 16px;text-align:center;transform:translate(-50%,-24px);opacity:0;pointer-events:none;transition:transform .6s var(--ez),opacity .3s var(--ez)}
-.pickbar.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.pickbar.show{top:auto;left:24px;bottom:24px;transform:none;opacity:1}
+.pickbar.show .extra{pointer-events:auto}
+#map-ui:has(.pickbar.show) .bl{visibility:hidden}
 .pickbar b{font:700 20px/28px var(--serif);letter-spacing:.08em}
 .pickbar .sub{font-size:12px;line-height:16px;color:var(--mute)}
 .pickbar .extra{margin-top:8px;padding:4px 12px;border:1px dashed rgba(168,132,78,.6);border-radius:4px;background:none;font:inherit;font-size:12px;line-height:16px;color:var(--ink2);cursor:pointer}
@@ -104,3 +106,32 @@
 .habits li.ok{color:var(--ink)}
 .habits li.ok i{background:var(--ink-g);border-color:var(--ink-g);color:#fff}
 .row2{margin-top:24px}
+
+.casewin{overflow:hidden;user-select:text}
+.case-scroll{height:100%;overflow:auto;scroll-padding-block:16px 100px}
+.panel.open{z-index:16}
+.hud-c{pointer-events:none}
+.title{overflow:auto;place-items:safe center}
+.scene-modal,.title{overscroll-behavior:contain}
+
+@media (max-width:600px){
+  .tl,.bl{left:8px}.tr,.br{right:8px}.tl,.tr{top:8px}.bl,.br{bottom:8px}
+  .cal-date{width:40px}.cal-info{min-width:0;padding:6px}
+  .ledger{min-width:0;padding:8px}.amt{font-size:18px;line-height:24px}
+  .amt .delta{position:absolute;right:8px;top:100%}
+  .profile{max-width:calc(100vw - 16px);padding:8px;gap:8px}
+  .br{display:none}
+  .panel{inset:8px 8px 8px auto;width:min(384px,calc(100% - 16px))}
+  .pickbar.show{left:8px;bottom:8px;width:calc(100% - 16px);min-width:0;padding:8px}
+  .tt-card{padding:24px 16px}.tt-card h1{font-size:42px}
+}
+
+@media (max-height:640px){
+  .title,.scene-modal{padding:8px}
+  .sc-card{max-height:calc(100dvh - 16px);overflow:auto;display:block}
+  .sc-vig,.sc-vig.phone,.panel .vig{height:56px}
+  .sc-body{display:block;padding:12px 16px}
+  .sc-log{overflow:visible}
+  .tt-card{padding:16px 24px}.tt-card h1{font-size:40px;margin:8px 0}
+  .tt-btns,.tt-foot{margin-top:12px}
+}

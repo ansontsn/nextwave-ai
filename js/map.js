@@ -73,11 +73,18 @@ export function createMap({ onEvent }) {
         ${body}
       </div>`;
     $("#panel").classList.add("open");
+    $("#panel").inert = false;
     $("#pclose").onclick = closePanel;
     const go = $("#pgo"); if (go) go.onclick = () => { closePanel(); onEvent(k); };
     $$("#panel .choice").forEach(b => b.onclick = () => finishPick(b.dataset.c));
+    (go || $("#panel .choice") || $("#pclose")).focus({ preventScroll: true });
   }
-  function closePanel() { if (!sel) return; sel = null; $("#panel").classList.remove("open"); renderLocs(); }
+  function closePanel() {
+    if (!sel) return;
+    const previous = sel;
+    sel = null; $("#panel").inert = true; $("#panel").classList.remove("open"); renderLocs();
+    $(`.loc[data-k="${previous}"]`).focus({ preventScroll: true });
+  }
 
   /* ---- 選擇模式：選諮詢管道、選最後路線 ---- */
   function pick(opts) {
@@ -86,13 +93,14 @@ export function createMap({ onEvent }) {
       $("#pickbar").innerHTML = `<span class="eyebrow-s">${esc(opts.eyebrow || "Choose · 選擇")}</span><b>${esc(opts.title)}</b><span class="sub">${esc(opts.sub || "")}</span>
         ${(opts.extra || []).map(x => `<button class="extra" data-c="${x.k}">${esc(x.t)}</button>`).join("")}`;
       $("#pickbar").classList.add("show");
+      $("#pickbar").inert = false;
       $$("#pickbar .extra").forEach(b => b.onclick = () => finishPick(b.dataset.c));
       closePanel(); renderLocs();
     });
   }
   function finishPick(k) {
     const p = picking; if (!p) return;
-    picking = null; $("#pickbar").classList.remove("show"); closePanel(); renderLocs(); p.res(k);
+    picking = null; $("#pickbar").inert = true; $("#pickbar").classList.remove("show"); closePanel(); renderLocs(); p.res(k);
   }
 
   /* ---- 介面四角 ---- */
